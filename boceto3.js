@@ -174,3 +174,14 @@
     requestAnimationFrame(vuela);
   })(prev);
 })();
+
+/* Prompt 51 · Lupas del glosario: en las fotos de "Así se ven" y en su ficha abierta se marca el componente (lupas.js) */
+(() => {
+  if (!window.ponLupa) return;
+  const pon = () => {
+    document.querySelectorAll('[data-grupo="basicos"] .card-foto').forEach(c => { const i = c.querySelector("img"); if (i) window.ponLupa(c, i.getAttribute("src"), 40); });
+    document.querySelectorAll("#ficha .ficha-foto").forEach(c => { const i = c.querySelector("img"); if (i) window.ponLupa(c, i.getAttribute("src"), 36); });
+  };
+  pon();
+  new MutationObserver(pon).observe(document.body, { childList: true, subtree: true });
+})();
