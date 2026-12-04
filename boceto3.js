@@ -185,3 +185,29 @@
   pon();
   new MutationObserver(pon).observe(document.body, { childList: true, subtree: true });
 })();
+
+/* Prompt 54 · Procesadores: fotos de panza y espalda DENTRO de la ficha de su procesador (reversos.js).
+   Tocar una miniatura la muestra en grande en la mitad de la foto; "Foto principal" regresa a la original. */
+(() => {
+  const R = window.REVERSOS || {};
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pon = () => {
+    const dlg = document.getElementById("ficha");
+    if (!dlg || !dlg.open || dlg.querySelector(".rev-tiras")) return;
+    const cod = ((dlg.querySelector(".ficha-chip b, .eyebrow")?.textContent || "").match(/(\d+(?:\.\d+)+)/) || [])[1];
+    const lista = R[cod]; if (!lista) return;
+    const foto = dlg.querySelector(".ficha-foto img"), ul = dlg.querySelector(".ficha-info ul");
+    if (!foto || !ul) return;
+    const orig = foto.getAttribute("src");
+    const todos = [{ img: orig, t: "Foto principal", s: "La ficha completa" }, ...lista];
+    const caja = document.createElement("div");
+    caja.innerHTML = `<h4>Panza y espalda</h4><div class="rev-tiras">${todos.map((r, i) =>
+      `<button type="button" class="rev${i ? "" : " activo"}" data-src="${r.img}" aria-pressed="${!i}"><img src="${r.img}" alt="" loading="lazy"><span><b>${esc(r.t)}</b>${esc(r.s)}</span></button>`).join("")}</div>`;
+    ul.after(...caja.childNodes);
+    dlg.querySelectorAll(".rev").forEach(b => b.onclick = () => {
+      foto.src = b.dataset.src;
+      dlg.querySelectorAll(".rev").forEach(x => { x.classList.toggle("activo", x === b); x.setAttribute("aria-pressed", x === b); });
+    });
+  };
+  new MutationObserver(pon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+})();
