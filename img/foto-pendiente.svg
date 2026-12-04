@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1400" viewBox="0 0 1400 1400">
+  <defs>
+    <radialGradient id="f" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ece7dd"/></radialGradient>
+    <pattern id="p" width="56" height="56" patternUnits="userSpaceOnUse"><circle cx="28" cy="28" r="2.2" fill="#0e0e0d" fill-opacity=".07"/></pattern>
+  </defs>
+  <rect width="1400" height="1400" fill="url(#f)"/>
+  <rect width="1400" height="1400" fill="url(#p)"/>
+  <g fill="none" stroke="#7a776f" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" transform="translate(700 640)">
+    <path d="M-190 -95h85l40-60h130l40 60h85a40 40 0 0 1 40 40v240a40 40 0 0 1-40 40h-380a40 40 0 0 1-40-40v-240a40 40 0 0 1 40-40z"/>
+    <circle r="88" cy="55"/>
+  </g>
+  <text x="700" y="1000" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="64" font-weight="600" fill="#3d3c39" letter-spacing="-1">Foto real pendiente</text>
+  <text x="700" y="1080" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="44" fill="#7a776f">La identificación está en la ficha</text>
+</svg>
