@@ -49,7 +49,7 @@
   const FS = `precision highp float;
 varying vec2 v;
 uniform sampler2D tB, tM, tK, tR;
-uniform float g, asp, t, P, hojas;
+uniform float g, asp, t, P, hojas, todo;
 uniform vec3 sombra;
 uniform vec2 luz;
 vec2 h2(vec2 p){ p = vec2(dot(p,vec2(127.1,311.7)), dot(p,vec2(269.5,183.3))); return -1. + 2.*fract(sin(p)*43758.5453); }
@@ -79,11 +79,28 @@ void main(){
   }
   vec4 b = texture2D(tB, uv);
   vec4 m = texture2D(tM, uv);
+  // TODO EL TRONCO (boceto 3): primero aparece la madera con las tarjetas, creciendo de izquierda a derecha
+  // con un frente orgánico; el musgo empieza a crecer cuando ya va la mitad del tronco
+  float gM = g, aT = 1., frente = 0.;
+  if (todo > 0.) {
+    float gT = clamp(g / .55, 0., 1.);
+    gM = clamp((g - .3) / .7, 0., 1.);
+    if (gT < 1.) {
+      vec2 q0 = vec2(uv0.x*asp, uv0.y);
+      float n0 = fbm(q0*2.6) * .5 + .5, f0 = fbm(q0*38.) * .5 + .5;
+      float u0 = uv0.x * 1.0 + n0 * .28 + f0 * .1 + abs(uv0.y - .5) * .12;
+      float x0 = (gT * 1.5 - u0) / .1;
+      float pt = ns(q0*160.) * .5 + .5;
+      aT = smoothstep(0., 1., clamp(x0 * 1.3 + (pt - .5) * .8, 0., 1.));
+      frente = aT * (1. - aT) * 4.;
+    }
+    b.a *= aT;
+  }
   float k = texture2D(tK, uv).r;
   vec3 rel = texture2D(tR, uv).rgb;
   z = rel.b;
   float r = k, edad = 1.;
-  if (g < 1.) {
+  if (gM < 1.) {
     vec2 q = vec2(uv.x*asp, uv.y);
     // semillas: el musgo nace en varios puntos del tronco y se extiende
     float d = 9.;
@@ -102,7 +119,7 @@ void main(){
     // helechos y brotes que sobresalen: salen al final y van subiendo desde el tronco
     u += (1. - b.a) * (.2 + (.45 - uv.y) * .5);
     u = clamp(u, 0., 1.2);
-    float G = g * 1.32;
+    float G = gM * 1.32;
     float x = (G - u) / .18;
     edad = clamp(x, 0., 1.);
     // aparece en puntitos sueltos que se van juntando, no como una mancha de golpe
@@ -110,6 +127,7 @@ void main(){
     r = smoothstep(0., 1., clamp(x*1.5 + (punto - .5)*.9, 0., 1.)) * k;
   }
   // el musgo recién nacido es más pálido y amarillento; madura a su verde con el tiempo
+  r *= aT;
   float lm = dot(m.rgb, vec3(.333));
   vec3 joven = mix(vec3(lm), m.rgb, .5) * vec3(1.06, 1.03, .82);
   vec3 mc = mix(joven, m.rgb, smoothstep(0., 1., edad));
@@ -128,6 +146,8 @@ void main(){
   c += vec3(.95, .97, .88) * pow(1. - N.z, 2.2) * max(dot(normalize(nxy + 1e-4), L.xy), 0.) * .22 * A;
   // oclusión: los bordes (arriba y abajo del cilindro) se oscurecen y el tronco se ve redondo
   c *= mix(.62, 1., smoothstep(.0, .55, z));
+  // brillo suave en el borde que va apareciendo
+  c += vec3(.86, .96, .78) * frente * .22 * A;
 
   // SOMBRA proyectada sobre la página: separa el tronco del fondo, como si saliera de la pantalla
   vec2 so = vec2(-luz.x * .02 + .006, .085 + luz.y * .03);
@@ -137,7 +157,7 @@ void main(){
     vec2 su = uv0 - so + o;
     sh += texture2D(tB, su).a * step(0., su.y) * step(su.y, 1.);
   }
-  sh = sh / 25. * .34;
+  sh = sh / 25. * .34 * (todo > 0. ? clamp(g / .55, 0., 1.) : 1.);
   float sa = sh * (1. - A);
   gl_FragColor = vec4(c + sombra * sa, A + sa);
 }`;
@@ -158,6 +178,8 @@ void main(){
   const PAD = .14;
   gl.uniform1f(U("P"), PAD);
   gl.uniform1f(U("hojas"), capa.dataset.hojas === "si" && !quieto ? 1 : 0);   // boceto 3: hojas que se mecen solas
+  const todo = capa.dataset.aparece === "todo" && !quieto;   // boceto 3: aparece todo el tronco, no solo el musgo
+  gl.uniform1f(U("todo"), todo ? 1 : 0);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
 
@@ -255,12 +277,13 @@ void main(){
     // crecimiento: limitado por la carga real y por el tiempo (~6.5 s), para que siempre se vea crecer
     if (tBase && g < 1) {
       const real = (partes.musgo * .55 + partes.mascara * .3 + (document.readyState === "complete" ? .15 : .05));
-      const tiempo = clamp((t - tBase - 450) / 6500);
-      const meta = hayMusgo ? Math.min(real, suave(tiempo)) : 0;
+      const tiempo = clamp((t - tBase - (todo ? 150 : 450)) / (todo ? 8500 : 6500));
+      // con «todo», la madera puede ir apareciendo aunque el musgo siga descargando
+      const meta = hayMusgo ? Math.min(real, suave(tiempo)) : todo ? Math.min(.5, suave(tiempo)) : 0;
       if (!crece) g = 1; else
       if (fijo >= 0 && fijo < 1) { g = fijo; if (aviso) aviso.textContent = `Musgo fijo · ${Math.round(g * 100)}%`; } else
       g = quieto ? 1 : Math.min(1, g + Math.max(0, meta - g) * .12 + (meta >= 1 && g > .985 ? 1 : 0));
-      if (aviso) aviso.textContent = `Cargando musgo · ${Math.round(g * 100)}%`;
+      if (aviso) aviso.textContent = `${todo ? "Creciendo" : "Cargando musgo"} · ${Math.round(g * 100)}%`;
     }
     if (g >= 1 && !avisoListo && aviso) { avisoListo = true; aviso.textContent = "Desliza"; aviso.classList.add("listo"); emite("tronco-listo"); }
 
